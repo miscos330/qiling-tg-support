@@ -1,0 +1,8 @@
+services:
+  tg-support:
+    build: .
+    ports:
+      - "8095:8095"
+    env_file:
+      - .env
+    restart: unless-stopped

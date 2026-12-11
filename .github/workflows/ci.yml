@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build server
+        run: dotnet build src/QilingTgSupport.Server/QilingTgSupport.Server.csproj -c Release --nologo
+      - name: Smoke test webhook, moderation, KB, and tickets
+        env:
+          TELEGRAM_WEBHOOK_SECRET: ci-test-secret-001
+          SUPPORT_KB_FILE: data/faq.example.json
+        run: |
+          dotnet src/QilingTgSupport.Server/bin/Release/net8.0/QilingTgSupport.Server.dll &
+          PID=$!
+          trap "kill $PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8095/healthz && break
+            sleep 0.5
+          done
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error
+          def call(m, u, b=None, h=None):
+              hdrs = {"Content-Type":"application/json"} if b is not None else {}
+              if h: hdrs.update(h)
+              req = urllib.request.Request(u, data=json.dumps(b).encode() if b is not None else None, headers=hdrs, method=m)
+              try:
+                  with urllib.request.urlopen(req, timeout=5) as r: return r.status, json.loads(r.read())
+              except urllib.error.HTTPError as e: return e.code, json.loads(e.read())
+          st, kb = call("GET", "http://127.0.0.1:8095/api/kb/search?q=clock")
+          assert st == 200 and kb["count"] >= 1
+          st, mod = call("POST", "http://127.0.0.1:8095/api/moderation/evaluate", {"text":"","ocr_text":"FREE CRYPTO GIVEAWAY"})
+          assert st == 200 and mod["flagged"] is True
+          st_bad, _ = call("POST", "http://127.0.0.1:8095/telegram/webhook", {"update_id":1,"message":{"message_id":1,"from":{"id":1},"text":"/ticket hi"}})
+          assert st_bad == 401
+          st, w1 = call("POST", "http://127.0.0.1:8095/telegram/webhook", {"update_id":1,"message":{"message_id":1,"from":{"id":1},"text":"/ticket hi"}}, {"X-Telegram-Bot-Api-Secret-Token":"ci-test-secret-001"})
+          assert st == 200 and w1["action"] == "ticket_created"
+          st, w2 = call("POST", "http://127.0.0.1:8095/telegram/webhook", {"update_id":1,"message":{"message_id":1,"from":{"id":1},"text":"/ticket hi"}}, {"X-Telegram-Bot-Api-Secret-Token":"ci-test-secret-001"})
+          assert st == 200 and w2["deduplicated"] is True
+          print("tg-support-ci-e2e: PASS")
+          PY
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

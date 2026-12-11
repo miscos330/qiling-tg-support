@@ -1,0 +1,20 @@
+[
+  {
+    "id": "faq-login-verify",
+    "title": "Email verification link not received",
+    "keywords": ["verify", "email", "activation", "spam"],
+    "answer": "Check your junk/spam folder and use the resend-verification button on the login page."
+  },
+  {
+    "id": "faq-clock-skew",
+    "title": "Desktop client login rejected due to local clock drift",
+    "keywords": ["clock", "time", "skew", "proof_expired"],
+    "answer": "Enable automatic internet time synchronization in your OS settings and retry login."
+  },
+  {
+    "id": "faq-seat-limit",
+    "title": "Concurrent seat or device limit reached",
+    "keywords": ["seat", "device", "limit", "unbind"],
+    "answer": "Release an active session from the desktop client or unbind an old device in your account dashboard."
+  }
+]

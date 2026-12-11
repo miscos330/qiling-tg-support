@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Qiling TG Support Console</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0c111b; color: #e2e8f0; padding: 28px; }
+    main { max-width: 860px; margin: 0 auto; }
+    .card { background: #141c2c; border: 1px solid #26344d; border-radius: 12px; padding: 18px; margin-top: 16px; }
+    input, button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; }
+    button { background: #2563eb; border-color: #2563eb; cursor: pointer; }
+    pre { background: #0b101b; padding: 12px; border-radius: 8px; overflow: auto; font-size: .88rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Qiling TG Support &amp; Knowledge Console</h1>
+    <div class="card">
+      <h3>Search Knowledge Base</h3>
+      <input id="q" placeholder="e.g. clock, email, seat" />
+      <button id="search">Search</button>
+      <pre id="kb-out">Loading...</pre>
+    </div>
+    <div class="card">
+      <h3>Support Tickets</h3>
+      <button id="refresh-tickets">Refresh Tickets</button>
+      <pre id="tickets-out">Loading...</pre>
+    </div>
+  </main>
+  <script>
+    "use strict";
+    async function loadKb(q = "") {
+      const r = await fetch("/api/kb/search?q=" + encodeURIComponent(q));
+      document.getElementById("kb-out").textContent = JSON.stringify(await r.json(), null, 2);
+    }
+    async function loadTickets() {
+      const r = await fetch("/api/tickets");
+      document.getElementById("tickets-out").textContent = JSON.stringify(await r.json(), null, 2);
+    }
+    document.getElementById("search").onclick = () => loadKb(document.getElementById("q").value);
+    document.getElementById("refresh-tickets").onclick = loadTickets;
+    loadKb();
+    loadTickets();
+  </script>
+</body>
+</html>

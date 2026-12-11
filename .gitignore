@@ -1,0 +1,7 @@
+bin/
+obj/
+node_modules/
+.next/
+.env
+*.user
+.DS_Store
